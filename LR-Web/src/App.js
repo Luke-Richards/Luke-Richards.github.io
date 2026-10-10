@@ -1,54 +1,45 @@
 import logo from './logo.svg';
 import './App.css';
-import TypingEffectBox from './components/TypingEffectBox';
-import SiteHeader from './components/SiteHeader';
-import HomepageItem from './components/HomepageItem';
-import PageToc from './components/PageToc';
-import React, { useEffect, useRef, useState } from 'react';
+import TypingEffectBox from './Components/TypingEffectBox';
+
+import HomepageItem from './Components/HomepageItem';
+import PageToc from './Components/PageToc';
+import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
+import HomePage from './Pages/HomePage';
+
+
+
+
 
 function App() {
-  useEffect(() => {
-    document.title = 'Luke Richards';
-  }, []);
-
-  const contentRef = useRef<HTMLInputElement>(null);
+  
 
   return (
-    <div className="App">
-      <div className='background-container'>
-      </div>
-      <div className='foreground-container'>
-        <SiteHeader/>
-        <div className='left-panel'>
-        <PageToc/>
-        </div>
-        <div className='center-panel'>
-          <HomepageItem title={"Title Defined"}>
-            hello
-            hello
-            hello
-            <TypingEffectBox/>
-          </HomepageItem>
-          <HomepageItem/>
-          <HomepageItem title={"second last"}/>
-          <HomepageItem/>
-          
-        </div>
-        {/* <div className='content'>
-          <div className='content'>
-            <div className='homepageContent'>
-            <div className='gradientTransition'></div>
-            <p className='homepageContentInner'>hello world <TypingEffectBox/> </p>
-            </div>
-          </div>
-          
-        </div> */}
-        
-      </div>
-      
-      
-    </div>
+      <BrowserRouter>
+      {/* Navigation */}
+      <nav>
+        <Link to="/">HomePage</Link> |{" "}
+      </nav>
+
+      {/* Routes */}
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+      </Routes>
+    </BrowserRouter>
   );
 }
 
 export default App;
+
+
+/*
+
+
+
+  
+
+
+
+
+  
+*/

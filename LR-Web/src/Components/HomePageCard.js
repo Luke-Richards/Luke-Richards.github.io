@@ -1,14 +1,21 @@
 import React from "react";
-import '../CascadingStyleSheets/HomePageCard.css';
+import "../CascadingStyleSheets/HomePageCard.css";
 
-function HomePageCard({ title, description, image, buttonText }) {
+function HomePageCard({
+  title,
+  description,
+  image,
+  link,
+}) {
   return (
-    <div className="card">
-      <img
-        src={image}
-        alt={title}
-        className="card-image"
-      />
+    <a href={link} className="card">
+      <div className="card-image-wrapper">
+        <img
+          src={image}
+          alt=""
+          className="card-image"
+        />
+      </div>
 
       <div className="card-content">
         <h2 className="card-title">{title}</h2>
@@ -17,11 +24,14 @@ function HomePageCard({ title, description, image, buttonText }) {
           {description}
         </p>
 
-        <button className="card-button">
-          {buttonText || "Learn More"}
-        </button>
+        <span className="card-link-text">
+          Learn More
+          <span className="card-arrow" aria-hidden="true">
+            →
+          </span>
+        </span>
       </div>
-    </div>
+    </a>
   );
 }
 

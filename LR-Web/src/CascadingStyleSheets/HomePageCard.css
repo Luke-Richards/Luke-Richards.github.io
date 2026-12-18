@@ -1,37 +1,56 @@
+/* Parent container holding your cards */
+.cards-container {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 24px;
+}
 
-/* Solarized Light palette */
+/* Individual card */
 .card {
-  --base: #fdf6e3;
-  --base-hover: #eee8d5;
-  --text: #586e75;
-  --text-strong: #073642;
-  --muted: #657b83;
-  --accent: #cb4b16;
-  --border: #eee8d5;
-  --shadow: rgba(7, 54, 66, 0.10);
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
 
   display: flex;
   flex-direction: column;
-  width: 300px;
-  background-color: var(--base);
-  border: 1px solid var(--border);
+
+  /* Keep cards aligned in the flex container */
+  flex: 0 1 300px;
+  min-width: 0;
+  box-sizing: border-box;
+  align-self: stretch;
+
+  background: #fdf6e3;
+  border: 1px solid #eee8d5;
   border-radius: 14px;
+  /* border-top-right-radius: 2px; */
+  /* border-top-left-radius: 2px; */
+
   overflow: hidden;
 
   color: inherit;
   text-decoration: none;
   font-family: Arial, sans-serif;
 
-  box-shadow: 0 4px 12px var(--shadow);
-
   position: relative;
   isolation: isolate;
 
+  transform:
+    perspective(1000px)
+    rotateX(var(--tilt-y))
+    rotateY(var(--tilt-x))
+    translateY(0)
+    scale(1);
+
+  box-shadow: 0 4px 12px rgba(7, 54, 66, 0.08);
+
   transition:
-    transform 0.3s ease,
-    box-shadow 0.3s ease,
-    border-color 0.3s ease,
-    background-color 0.3s ease;
+    transform 0.18s ease-out,
+    box-shadow 0.25s ease,
+    border-color 0.25s ease;
+
+  /* Avoid changing the card's layout dimensions */
+  will-change: transform;
 }
 
 /* Warm orange accent line */
@@ -55,34 +74,38 @@
   transition: transform 0.35s ease;
   z-index: 2;
 }
-
 /* Hover effect */
 .card:hover {
-  transform: translateY(-6px);
+  transform:
+    perspective(1000px)
+    rotateX(var(--tilt-y))
+    rotateY(var(--tilt-x))
+    translateY(-8px)
+    scale(1.02);
+
+  border-color: #93a1a1;
+
+  box-shadow: 0 18px 32px rgba(7, 54, 66, 0.14);
+  
   background-color: var(--base-hover);
   border-color: #93a1a1;
 
-  box-shadow:
-    0 12px 24px rgba(7, 54, 66, 0.12),
-    0 3px 8px rgba(203, 75, 22, 0.06);
 }
 
 .card:hover::before {
   transform: scaleX(1);
 }
 
-/* Keyboard focus */
-.card:focus-visible {
-  outline: 2px solid #268bd2;
-  outline-offset: 4px;
-}
 
-/* Image */
+/* Prevent the image from shrinking */
 .card-image-wrapper {
+  display: block;
+  position: relative;
+  flex: 0 0 180px;
   width: 100%;
-  height: 180px;
+  min-width: 0;
   overflow: hidden;
-  background-color: #eee8d5;
+  background: #eee8d5;
 }
 
 .card-image {
@@ -90,84 +113,59 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center;
 
-  transition:
-    transform 0.5s ease,
-    filter 0.3s ease;
+  transition: transform 0.4s ease;
 }
 
 .card:hover .card-image {
   transform: scale(1.04);
-  filter: saturate(1.08);
 }
 
-/* Content */
+/* Let content fill remaining card height */
 .card-content {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 12px;
+
+  flex: 1 1 auto;
+  min-width: 0;
   padding: 20px;
-  flex: 1;
+  box-sizing: border-box;
+}
+
+.card-title,
+.card-description {
+  overflow-wrap: anywhere;
 }
 
 .card-title {
   margin: 0;
+  color: #073642;
   font-size: 21px;
-  font-weight: 700;
-  color: var(--text-strong);
-
-  transition: color 0.25s ease;
-}
-
-.card:hover .card-title {
-  color: var(--accent);
 }
 
 .card-description {
   margin: 0;
+  color: #657b83;
   font-size: 14px;
   line-height: 1.7;
-  color: var(--muted);
 }
 
-/* Learn More link styling */
 .card-link-text {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   margin-top: auto;
   padding-top: 8px;
+  color: #cb4b16;
+  font-size: 14
 
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--accent);
 }
 
-.card-arrow {
-  display: inline-block;
-  font-size: 18px;
+/* 
 
-  transition: transform 0.25s ease;
-}
 
-.card:hover .card-arrow {
-  transform: translateX(5px);
-}
+*/
 
-/* Reduced motion accessibility */
-@media (prefers-reduced-motion: reduce) {
-  .card,
-  .card::before,
-  .card-image,
-  .card-title,
-  .card-arrow {
-    transition: none;
-  }
-
-  .card:hover,
-  .card:hover .card-image,
-  .card:hover .card-arrow {
-    transform: none;
-  }
-}

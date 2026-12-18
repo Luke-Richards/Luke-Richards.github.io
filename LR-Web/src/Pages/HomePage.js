@@ -20,9 +20,48 @@ function HomePage() {
                 {/* About Page*/}
                 <HomePageCard
                     title="About"
-                    description="Find out about this website"
-                    image="/about.png"
-                    buttonText="About"
+                    description="Find out about this website."
+                    image="/Palette.png"
+                    link="/about"
+                    footer="Learn More"
+                />
+
+                <HomePageCard
+                    title="Survivors"
+                    description="play the game"
+                    
+                    link="/survivors"
+                    footer="play now"
+                />
+
+                <HomePageCard
+                    title="PH"
+                    description="PH"
+                    link="/about"
+                />
+
+                <HomePageCard
+                    title="PH"
+                    description="PH"
+                    link="/about"
+                />
+
+                <HomePageCard
+                    title="PH"
+                    description="PH"
+                    link="/about"
+                />
+
+                <HomePageCard
+                    title="PH"
+                    description="PH"
+                    link="/about"
+                />
+
+                <HomePageCard
+                    title="PH"
+                    description="PH"
+                    link="/about"
                 />
 
 
@@ -32,43 +71,6 @@ function HomePage() {
                 description="Learn the fundamentals of React and build reusable UI components."
                 image="https://images.unsplash.com/photo-1633356122544-f134324a6cee?w=600"
                 buttonText="Read More"
-              />
-
-              <HomePageCard
-                title="CSS Flexbox"
-                description="Understand how to create flexible and responsive layouts."
-                image="https://images.unsplash.com/photo-1507721999472-8ed4421c4af2?w=600"
-                buttonText="Explore"
-              />
-              <HomePageCard
-                title="CSS Flexbox"
-                description="Understand how to create flexible and responsive layouts."
-                image="https://images.unsplash.com/photo-1507721999472-8ed4421c4af2?w=600"
-                buttonText="Explore"
-              />
-              <HomePageCard
-                title="CSS Flexbox"
-                description="Understand how to create flexible and responsive layouts."
-                image="https://images.unsplash.com/photo-1507721999472-8ed4421c4af2?w=600"
-                buttonText="Explore"
-              />
-              <HomePageCard
-                title="CSS Flexbox"
-                description="Understand how to create flexible and responsive layouts."
-                image="https://images.unsplash.com/photo-1507721999472-8ed4421c4af2?w=600"
-                buttonText="Explore"
-              />
-              <HomePageCard
-                title="CSS Flexbox"
-                description="Understand how to create flexible and responsive layouts."
-                image="https://images.unsplash.com/photo-1507721999472-8ed4421c4af2?w=600"
-                buttonText="Explore"
-              />
-              <HomePageCard
-                title="CSS Flexbox"
-                description="Understand how to create flexible and responsive layouts."
-                image="https://images.unsplash.com/photo-1507721999472-8ed4421c4af2?w=600"
-                buttonText="Explore"
               />
               <HomePageCard
                 title="CSS Flexbox"

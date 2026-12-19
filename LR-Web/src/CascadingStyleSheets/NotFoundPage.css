@@ -1,0 +1,192 @@
+
+.not-found-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  width: 100%;
+  min-height: 75vh;
+  box-sizing: border-box;
+
+  padding: 4vh 3vw;
+  color: #282c34;
+  font-family: 'Courier New', Courier, monospace;
+}
+
+.not-found-content {
+  display: flex;
+  flex-direction: column;
+
+  width: 100%;
+  max-width: 650px;
+
+  padding: 4vh 4vw;
+  box-sizing: border-box;
+
+  background-color: #eef0e9;
+  border-radius: 5px;
+  border-top: 5px solid #584e3c;
+
+  box-shadow: 0 8px 25px rgba(40, 44, 52, 0.12);
+}
+
+/* Error heading */
+
+.not-found-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  margin-bottom: 2vh;
+}
+
+.not-found-error span {
+  color: #878766;
+  font-size: 0.9rem;
+  letter-spacing: 0.35em;
+  font-weight: bold;
+}
+
+.not-found-error h1 {
+  margin: 0;
+
+  color: #584e3c;
+  font-size: clamp(6rem, 18vw, 11rem);
+  line-height: 1;
+  font-weight: bold;
+  letter-spacing: -0.08em;
+}
+
+/* Divider */
+
+.not-found-divider {
+  width: 100%;
+  height: 2px;
+
+  margin: 1vh 0 3vh;
+
+  background-image: linear-gradient(
+    to right,
+    transparent,
+    #bebca2,
+    transparent
+  );
+}
+
+/* Message */
+
+.not-found-message {
+  text-align: center;
+}
+
+.not-found-message h2 {
+  margin: 0 0 2vh;
+
+  color: #584e3c;
+  font-size: clamp(1.3rem, 3vw, 1.8rem);
+  font-weight: normal;
+}
+
+.not-found-message p {
+  margin: 0 auto;
+
+  max-width: 480px;
+
+  color: #50534a;
+  font-family: Arial, sans-serif;
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+.not-found-message .not-found-subtext {
+  margin-top: 1vh;
+
+  color: #878766;
+  font-size: 0.9rem;
+  font-style: italic;
+}
+
+/* Homepage link */
+
+.not-found-actions {
+  display: flex;
+  justify-content: center;
+
+  margin-top: 4vh;
+}
+
+.not-found-home {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+
+  padding: 12px 24px;
+
+  background-color: #584e3c;
+  color: #eef0e9;
+
+  text-decoration: none;
+  font-size: 0.95rem;
+
+  border-radius: 3px;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.not-found-home:hover {
+  background-color: #878766;
+  color: white;
+  transform: translateY(-2px);
+}
+
+.not-found-home-arrow {
+  font-size: 1.3rem;
+  transition: transform 0.2s ease;
+}
+
+.not-found-home:hover .not-found-home-arrow {
+  transform: translateX(-4px);
+}
+
+/* Footer */
+
+.not-found-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  margin-top: 5vh;
+  padding-top: 2vh;
+
+  border-top: 1px solid #d4d3c4;
+
+  color: #999987;
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+}
+
+/* Responsive layout */
+
+@media (max-width: 600px) {
+  .not-found-page {
+    padding: 3vh 4vw;
+    min-height: 75vh;
+  }
+
+  .not-found-content {
+    padding: 4vh 6vw;
+  }
+
+  .not-found-message p {
+    font-size: 0.9rem;
+  }
+
+  .not-found-footer {
+    font-size: 0.6rem;
+  }
+}

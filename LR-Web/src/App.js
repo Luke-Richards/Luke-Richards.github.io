@@ -1,9 +1,3 @@
-import logo from './logo.svg';
-import './App.css';
-import TypingEffectBox from './Components/TypingEffectBox';
-
-import HomepageItem from './Components/HomepageItem';
-import PageToc from './Components/PageToc';
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import HomePage from './Pages/HomePage';
 import AboutPage from './Pages/AboutPage';
@@ -12,21 +6,9 @@ import Breakout  from './Pages/FSBreakoutPage';
 import NotFoundPage from './Pages/NotFoundPage';
 
 
-
-
 function App() {
-  
-
   return (
       <BrowserRouter>
-      {/* Navigation */}
-      {/*
-      <nav>
-        <Link to="/">HomePage</Link> |{" "}
-        <Link to="/about">About</Link> |{" "}
-      </nav>
-      */}
-
       {/* Routes */}
       <Routes>
         <Route path="/" element={<HomePage />} />
@@ -42,16 +24,3 @@ function App() {
 }
 
 export default App;
-
-
-/*
-
-
-
-  
-
-
-
-
-  
-*/

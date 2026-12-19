@@ -2,6 +2,7 @@
 import React from 'react';
 import SnakeGame from '../Components/SnakeGame';
 import SiteHeader from '../Components/SiteHeader';
+import '../CascadingStyleSheets/Main.css';
 
 const AboutPage = () => {
   return (

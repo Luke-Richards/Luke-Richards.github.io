@@ -403,7 +403,7 @@ export default function Breakout() {
       </h1>
 
       <p style={{ color: "#929bb9", marginBottom: 20 }}>
-        Destroy bricks. Lose your dignity.
+        "Fuck, Shit"
       </p>
 
       <div
@@ -489,13 +489,13 @@ export default function Breakout() {
 
       {status === "over" && (
         <h2 style={{ color: "#ff4757" }}>
-          GAME OVER — YOU SUCK
+          Shit
         </h2>
       )}
 
       {status === "won" && (
         <h2 style={{ color: "#2ed573" }}>
-          YOU DESTROYED EVERYTHING. FUCK YEAH.
+          Fuck
         </h2>
       )}
 
@@ -508,8 +508,6 @@ export default function Breakout() {
         }}
       >
         Move with ← → or A / D, or use your mouse.
-        <br />
-        Every brick destroyed triggers a random profanity.
       </p>
     </div>
   );

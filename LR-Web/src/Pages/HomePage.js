@@ -1,6 +1,7 @@
 import SiteHeader from '../Components/SiteHeader';
 import HomePageCard from '../Components/HomePageCard';
 import React, { useEffect, useRef, useState } from 'react';
+import '../CascadingStyleSheets/Main.css';
 
 function HomePage() {
   useEffect(() => {
@@ -79,7 +80,6 @@ function HomePage() {
                 buttonText="Explore"
               />
             </div>`
-            
           </div>
         </div>
       </div>

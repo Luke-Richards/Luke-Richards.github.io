@@ -1,0 +1,142 @@
+/*
+to be reviewed
+*/
+
+
+/* Game host */
+.game-page {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    margin: 0;
+    padding: 0;
+}
+
+/* Missing game page */
+.game-page-error {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+
+    padding: 20px;
+    overflow: hidden;
+
+    background-color: #fdf6e3;
+    color: #586e75;
+}
+
+.game-error-panel {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 600px;
+    max-height: 100%;
+    padding: 35px;
+
+    overflow: hidden;
+    text-align: center;
+
+    background-color: #eee8d5;
+    border: 1px solid #93a1a1;
+    border-radius: 5px;
+
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+}
+
+.game-error-label {
+    display: block;
+    margin-bottom: 15px;
+    color: #b58900;
+    font-size: 0.8rem;
+    font-weight: bold;
+    letter-spacing: 4px;
+}
+
+.game-error-panel h1 {
+    margin: 0;
+    color: #cb4b16;
+    font-family: "Courier New", monospace;
+    font-size: clamp(4rem, 15vw, 8rem);
+    line-height: 1;
+}
+
+.game-error-panel h2 {
+    margin: 15px 0;
+    color: #586e75;
+    font-size: 1.5rem;
+}
+
+.game-error-panel p {
+    margin: 10px 0;
+    color: #657b83;
+    font-family: Arial, sans-serif;
+    font-size: 1rem;
+    line-height: 1.5;
+}
+
+.game-error-divider {
+    width: 80%;
+    height: 1px;
+    margin: 20px auto;
+    background-color: #93a1a1;
+    opacity: 0.5;
+}
+
+.game-error-button {
+    display: inline-block;
+    margin-top: 15px;
+    padding: 12px 24px;
+
+    color: #fdf6e3;
+    background-color: #268bd2;
+    border-radius: 4px;
+    text-decoration: none;
+
+    transition: background-color 0.2s ease;
+}
+
+.game-error-button:hover {
+    background-color: #2aa198;
+}
+
+.game-error-panel footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+
+    margin-top: 30px;
+    padding-top: 15px;
+
+    border-top: 1px solid #93a1a1;
+
+    color: #93a1a1;
+    font-family: "Courier New", monospace;
+    font-size: 0.7rem;
+    letter-spacing: 1px;
+}
+
+@media (max-width: 600px) {
+    .game-error-panel {
+        padding: 20px;
+    }
+
+    .game-error-panel h2 {
+        font-size: 1.2rem;
+    }
+
+    .game-error-panel p {
+        font-size: 0.9rem;
+    }
+
+    .game-error-panel footer {
+        flex-direction: column;
+        align-items: center;
+    }
+}
+

@@ -1,9 +1,10 @@
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import HomePage from './Pages/HomePage';
 import AboutPage from './Pages/AboutPage';
-import SurvivorsPage from './Pages/SurvivorsPage';
+import SurvivorsGame from './Components/SurvivorsGame';
 import Breakout  from './Pages/FSBreakoutPage';
 import NotFoundPage from './Pages/NotFoundPage';
+import GamePage from './Pages/GamePage';
 
 
 function App() {
@@ -13,8 +14,10 @@ function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/about" element={<AboutPage />} />
-        <Route path="/survivors" element={<SurvivorsPage />} />
+        <Route path="/game/survivors" element={<GamePage game={SurvivorsGame} />} />
         <Route path="/breakout" element={<Breakout />} />
+        <Route path="/game" element={<GamePage />} />
+        {/*element={<GamePage game={} />}*/}
 
         {/* Must be last */}
         <Route path="*" element={<NotFoundPage />} />

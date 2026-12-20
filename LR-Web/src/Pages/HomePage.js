@@ -28,29 +28,19 @@ function HomePage() {
                 />
 
                 <HomePageCard
+                    title="Games"
+                    description="Games."
+                    image="/Game.png"
+                    link="/Game"
+                    footer="Play"
+                />
+
+                <HomePageCard
                     title="Survivors"
                     description="play the game"
                     
-                    link="/survivors"
+                    link="/game/survivors"
                     footer="play now"
-                />
-
-                <HomePageCard
-                    title="PH"
-                    description="PH"
-                    link="/about"
-                />
-
-                <HomePageCard
-                    title="PH"
-                    description="PH"
-                    link="/about"
-                />
-
-                <HomePageCard
-                    title="PH"
-                    description="PH"
-                    link="/about"
                 />
 
                 <HomePageCard

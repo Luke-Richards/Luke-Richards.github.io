@@ -1,93 +1,81 @@
+import React, { useCallback, useEffect, useRef, useState } from "react";
 
-
-import React, { useEffect, useRef, useState } from 'react';
+const WORLD_SIZE = 5000;
+const PLAYER_SPEED = 230;
+const PLAYER_RADIUS = 13;
 
 const UPGRADES = [
   {
-    name: 'Heavy Hitter',
-    description: 'Increase damage by 30%.',
-    icon: '⚔️',
-    apply: p => { p.damage *= 1.3; }
+    name: "Rapid Fire",
+    description: "Attack 25% faster.",
+    apply: (p) => (p.fireRate *= 0.75),
   },
   {
-    name: 'Rapid Fire',
-    description: 'Attack 25% faster.',
-    icon: '⚡',
-    apply: p => { p.attackSpeed *= 1.25; }
+    name: "Heavy Projectiles",
+    description: "Deal 50% more damage.",
+    apply: (p) => (p.damage *= 1.5),
   },
   {
-    name: 'Fleet Footed',
-    description: 'Increase movement speed by 20%.',
-    icon: '👟',
-    apply: p => { p.speed *= 1.2; }
+    name: "Swift Movement",
+    description: "Move 20% faster.",
+    apply: (p) => (p.speed *= 1.2),
   },
   {
-    name: 'Vitality',
-    description: 'Increase max health by 25 and heal 25.',
-    icon: '❤️',
-    apply: p => {
-      p.maxHealth += 25;
-      p.health = Math.min(p.health + 25, p.maxHealth);
-    }
+    name: "Multishot",
+    description: "Fire one additional projectile.",
+    apply: (p) => (p.projectiles += 1),
   },
   {
-    name: 'Long Reach',
-    description: 'Increase attack range by 25%.',
-    icon: '🎯',
-    apply: p => { p.attackRange *= 1.25; }
+    name: "Vitality",
+    description: "Restore 30 health and increase maximum health by 20.",
+    apply: (p) => {
+      p.maxHealth += 20;
+      p.health = Math.min(p.maxHealth, p.health + 30);
+    },
   },
   {
-    name: 'Regeneration',
-    description: 'Restore 20 health.',
-    icon: '💚',
-    apply: p => {
-      p.health = Math.min(p.health + 20, p.maxHealth);
-    }
-  }
+    name: "Magnet",
+    description: "Collect experience gems from further away.",
+    apply: (p) => (p.magnet *= 1.6),
+  },
 ];
 
-const createGame = () => ({
-  status: 'playing',
-  time: 0,
-  kills: 0,
-  level: 1,
-  xp: 0,
-  nextXp: 10,
-
-  player: {
-    x: 0,
-    y: 0,
-    radius: 13,
+function createPlayer() {
+  return {
+    x: WORLD_SIZE / 2,
+    y: WORLD_SIZE / 2,
+    radius: PLAYER_RADIUS,
+    speed: PLAYER_SPEED,
     health: 100,
     maxHealth: 100,
-    speed: 220,
-    damage: 25,
-    attackSpeed: 0.8,
-    attackRange: 300,
-    attackTimer: 0
-  },
+    damage: 20,
+    fireRate: 0.7,
+    attackCooldown: 0,
+    projectiles: 1,
+    magnet: 100,
+    xp: 0,
+    nextXp: 10,
+    level: 1,
+  };
+}
 
-  enemies: [],
-  bullets: [],
-  gems: [],
-  spawnTimer: 0,
-  enemyDifficulty: 1
-});
+function distance(a, b) {
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
 
-const distance = (a, b) =>
-  Math.hypot(a.x - b.x, a.y - b.y);
-
-const SurvivorsGame = () => {
+function SurvivorsGame() {
   const canvasRef = useRef(null);
-  const gameAreaRef = useRef(null);
+  const containerRef = useRef(null);
   const gameRef = useRef(null);
-  const keysRef = useRef(new Set());
-  const upgradesRef = useRef([]);
-  const touchRef = useRef(new Set());
+  const keysRef = useRef({});
+  const lastFrameRef = useRef(0);
+  const animationRef = useRef(null);
+  const uiTimerRef = useRef(null);
 
-  const [theater, setTheater] = useState(false);
-  const [fullscreen, setFullscreen] = useState(false);
-
+  const [started, setStarted] = useState(false);
+  const [gameOver, setGameOver] = useState(false);
+  const [levelUp, setLevelUp] = useState(false);
+  const [upgradeChoices, setUpgradeChoices] = useState([]);
   const [ui, setUi] = useState({
     health: 100,
     maxHealth: 100,
@@ -96,20 +84,23 @@ const SurvivorsGame = () => {
     level: 1,
     kills: 0,
     time: 0,
-    status: 'playing',
-    upgrades: []
   });
 
-  const formatTime = seconds => {
-    const m = Math.floor(seconds / 60);
-    const s = Math.floor(seconds % 60);
-    return `${m}:${String(s).padStart(2, '0')}`;
-  };
-
-  const restartGame = () => {
-    gameRef.current = createGame();
-    keysRef.current.clear();
-    touchRef.current.clear();
+  const initializeGame = useCallback(() => {
+    gameRef.current = {
+      player: createPlayer(),
+      enemies: [],
+      bullets: [],
+      gems: [],
+      particles: [],
+      kills: 0,
+      elapsed: 0,
+      spawnTimer: 0,
+      paused: false,
+      gameOver: false,
+      levelUp: false,
+      enemyId: 0,
+    };
 
     setUi({
       health: 100,
@@ -119,301 +110,310 @@ const SurvivorsGame = () => {
       level: 1,
       kills: 0,
       time: 0,
-      status: 'playing',
-      upgrades: []
     });
-  };
 
-  const selectUpgrade = index => {
-    const game = gameRef.current;
-    const upgrade = upgradesRef.current[index];
-
-    if (!game || !upgrade || game.status !== 'levelup') return;
-
-    upgrade.apply(game.player);
-    game.status = 'playing';
-
-    setUi(prev => ({
-      ...prev,
-      health: game.player.health,
-      maxHealth: game.player.maxHealth,
-      status: 'playing',
-      upgrades: []
-    }));
-  };
-
-  const toggleFullscreen = async () => {
-    try {
-      if (!document.fullscreenElement) {
-        await gameAreaRef.current?.requestFullscreen();
-      } else {
-        await document.exitFullscreen();
-      }
-    } catch (error) {
-      console.error('Fullscreen failed:', error);
-    }
-  };
-
-  useEffect(() => {
-    const handleFullscreen = () => {
-      setFullscreen(!!document.fullscreenElement);
-    };
-
-    document.addEventListener('fullscreenchange', handleFullscreen);
-
-    return () => {
-      document.removeEventListener('fullscreenchange', handleFullscreen);
-    };
+    setGameOver(false);
+    setLevelUp(false);
+    setUpgradeChoices([]);
   }, []);
 
-  // Keyboard controls
-  useEffect(() => {
-    const handleKeyDown = e => {
-      const keys = [
-        'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
-        'w', 'a', 's', 'd', 'W', 'A', 'S', 'D'
-      ];
+  const startGame = useCallback(() => {
+    initializeGame();
+    setStarted(true);
+  }, [initializeGame]);
 
-      if (keys.includes(e.key)) {
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      const key = e.key.toLowerCase();
+
+      if (
+        ["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)
+      ) {
         e.preventDefault();
-        keysRef.current.add(e.key.toLowerCase());
       }
+
+      keysRef.current[key] = true;
     };
 
-    const handleKeyUp = e => {
-      keysRef.current.delete(e.key.toLowerCase());
+    const handleKeyUp = (e) => {
+      keysRef.current[e.key.toLowerCase()] = false;
     };
 
     const handleBlur = () => {
-      keysRef.current.clear();
+      keysRef.current = {};
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
-    window.addEventListener('blur', handleBlur);
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keyup", handleKeyUp);
+    window.addEventListener("blur", handleBlur);
 
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('keyup', handleKeyUp);
-      window.removeEventListener('blur', handleBlur);
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keyup", handleKeyUp);
+      window.removeEventListener("blur", handleBlur);
     };
   }, []);
 
-  // Main game loop
+  const chooseUpgrade = (upgrade) => {
+    const game = gameRef.current;
+    if (!game) return;
+
+    upgrade.apply(game.player);
+    game.levelUp = false;
+    game.paused = false;
+
+    setLevelUp(false);
+    setUpgradeChoices([]);
+  };
+
   useEffect(() => {
+    if (!started) return;
+
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    const container = containerRef.current;
+    const ctx = canvas.getContext("2d");
 
-    const ctx = canvas.getContext('2d');
-
-    let animationFrame;
-    let lastTime = performance.now();
-    let lastUiUpdate = 0;
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
 
     const resize = () => {
-      const rect = canvas.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
+      const rect = container.getBoundingClientRect();
 
-      canvas.width = Math.max(1, rect.width * dpr);
-      canvas.height = Math.max(1, rect.height * dpr);
+      width = Math.max(1, rect.width);
+      height = Math.max(1, rect.height);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
 
+    const observer = new ResizeObserver(resize);
+    observer.observe(container);
     resize();
 
-    const resizeObserver = new ResizeObserver(resize);
-    resizeObserver.observe(canvas);
-
-    // Spawn enemies outside the camera view.
-    const spawnEnemy = game => {
+    const spawnEnemy = (game) => {
       const p = game.player;
-      const rect = canvas.getBoundingClientRect();
-
-      const halfW = rect.width / 2;
-      const halfH = rect.height / 2;
 
       const angle = Math.random() * Math.PI * 2;
-      const spawnDistance = Math.max(halfW, halfH) + 100;
+      const spawnDistance = Math.max(width, height) * 0.65 + 150;
 
       const x = p.x + Math.cos(angle) * spawnDistance;
       const y = p.y + Math.sin(angle) * spawnDistance;
 
-      const difficulty = game.enemyDifficulty;
+      const elapsed = game.elapsed;
 
-      game.enemies.push({
+      const enemy = {
+        id: game.enemyId++,
+        x: Math.max(20, Math.min(WORLD_SIZE - 20, x)),
+        y: Math.max(20, Math.min(WORLD_SIZE - 20, y)),
+        radius: 12 + Math.random() * 5,
+        health: 35 + elapsed * 0.6,
+        maxHealth: 35 + elapsed * 0.6,
+        speed: 45 + Math.min(55, elapsed * 0.15),
+        damage: 10,
+        attackCooldown: 0,
+        color: "#dc322f",
+      };
+
+      game.enemies.push(enemy);
+    };
+
+    const shoot = (game) => {
+      const p = game.player;
+
+      if (game.enemies.length === 0) return;
+
+      let target = null;
+      let bestDistance = Infinity;
+
+      for (const enemy of game.enemies) {
+        const d = distance(p, enemy);
+
+        if (d < bestDistance) {
+          bestDistance = d;
+          target = enemy;
+        }
+      }
+
+      if (!target) return;
+
+      const angle = Math.atan2(target.y - p.y, target.x - p.x);
+
+      const count = p.projectiles;
+      const spread = count > 1 ? 0.16 : 0;
+
+      for (let i = 0; i < count; i++) {
+        const offset = (i - (count - 1) / 2) * spread;
+        const a = angle + offset;
+
+        game.bullets.push({
+          x: p.x,
+          y: p.y,
+          vx: Math.cos(a) * 550,
+          vy: Math.sin(a) * 550,
+          radius: 5,
+          damage: p.damage,
+          life: 1.4,
+        });
+      }
+    };
+
+    const addGem = (game, x, y, amount = 1) => {
+      game.gems.push({
         x,
         y,
-        radius: 10 + Math.random() * 4,
-        health: 30 * difficulty,
-        maxHealth: 30 * difficulty,
-        speed: 45 + Math.random() * 20 + difficulty * 4,
-        damage: 8,
-        attackTimer: 0,
-        color: Math.random() > 0.5 ? '#cb4b16' : '#dc322f'
+        radius: 7,
+        xp: amount,
       });
     };
 
-    const update = dt => {
+    const addXp = (game, amount) => {
+      const p = game.player;
+      p.xp += amount;
+
+      if (p.xp >= p.nextXp) {
+        p.xp -= p.nextXp;
+        p.level++;
+        p.nextXp = Math.floor(p.nextXp * 1.35 + 5);
+
+        game.paused = true;
+        game.levelUp = true;
+
+        const choices = [...UPGRADES]
+          .sort(() => Math.random() - 0.5)
+          .slice(0, 3);
+
+        setUpgradeChoices(choices);
+        setLevelUp(true);
+      }
+    };
+
+    const update = (dt) => {
       const game = gameRef.current;
-      if (!game || game.status !== 'playing') return;
+      if (!game || game.paused || game.gameOver) return;
 
       const p = game.player;
       const keys = keysRef.current;
-      const touch = touchRef.current;
 
-      game.time += dt;
-      game.enemyDifficulty = 1 + game.time / 90;
+      game.elapsed += dt;
 
-      // Player movement in world coordinates.
       let dx = 0;
       let dy = 0;
 
-      if (keys.has('w') || keys.has('arrowup') || touch.has('up')) dy--;
-      if (keys.has('s') || keys.has('arrowdown') || touch.has('down')) dy++;
-      if (keys.has('a') || keys.has('arrowleft') || touch.has('left')) dx--;
-      if (keys.has('d') || keys.has('arrowright') || touch.has('right')) dx++;
+      if (keys.w || keys.arrowup) dy -= 1;
+      if (keys.s || keys.arrowdown) dy += 1;
+      if (keys.a || keys.arrowleft) dx -= 1;
+      if (keys.d || keys.arrowright) dx += 1;
 
-      const magnitude = Math.hypot(dx, dy);
+      const length = Math.hypot(dx, dy) || 1;
 
-      if (magnitude > 0) {
-        dx /= magnitude;
-        dy /= magnitude;
+      p.x += (dx / length) * p.speed * dt;
+      p.y += (dy / length) * p.speed * dt;
+
+      p.x = Math.max(p.radius, Math.min(WORLD_SIZE - p.radius, p.x));
+      p.y = Math.max(p.radius, Math.min(WORLD_SIZE - p.radius, p.y));
+
+      p.attackCooldown -= dt;
+
+      if (p.attackCooldown <= 0) {
+        shoot(game);
+        p.attackCooldown = p.fireRate;
       }
 
-      p.x += dx * p.speed * dt;
-      p.y += dy * p.speed * dt;
-
-      // Spawn enemies around the player.
       game.spawnTimer -= dt;
+
+      const spawnRate = Math.max(0.22, 0.9 - game.elapsed * 0.006);
 
       if (game.spawnTimer <= 0) {
         spawnEnemy(game);
-        game.spawnTimer = Math.max(0.25, 1.2 - game.time * 0.008);
+
+        if (game.elapsed > 30 && Math.random() < 0.35) {
+          spawnEnemy(game);
+        }
+
+        game.spawnTimer = spawnRate;
       }
 
-      // Enemies chase the player.
-      game.enemies.forEach(enemy => {
-        const d = distance(p, enemy);
+      for (const enemy of game.enemies) {
+        const angle = Math.atan2(p.y - enemy.y, p.x - enemy.x);
 
-        if (d > 0) {
-          enemy.x += ((p.x - enemy.x) / d) * enemy.speed * dt;
-          enemy.y += ((p.y - enemy.y) / d) * enemy.speed * dt;
-        }
+        enemy.x += Math.cos(angle) * enemy.speed * dt;
+        enemy.y += Math.sin(angle) * enemy.speed * dt;
 
-        enemy.attackTimer -= dt;
+        enemy.attackCooldown -= dt;
 
-        if (d < p.radius + enemy.radius && enemy.attackTimer <= 0) {
-          p.health -= enemy.damage;
-          enemy.attackTimer = 0.8;
+        if (distance(p, enemy) < p.radius + enemy.radius) {
+          if (enemy.attackCooldown <= 0) {
+            p.health -= enemy.damage;
+            enemy.attackCooldown = 0.75;
 
-          if (p.health <= 0) {
-            p.health = 0;
-            game.status = 'over';
+            if (p.health <= 0) {
+              p.health = 0;
+              game.gameOver = true;
+              setGameOver(true);
+            }
           }
-        }
-      });
-
-      if (game.status !== 'playing') return;
-
-      // Automatic attacks.
-      p.attackTimer -= dt;
-
-      if (p.attackTimer <= 0 && game.enemies.length > 0) {
-        let target = null;
-        let closest = p.attackRange;
-
-        game.enemies.forEach(enemy => {
-          const d = distance(p, enemy);
-
-          if (d < closest) {
-            closest = d;
-            target = enemy;
-          }
-        });
-
-        if (target) {
-          game.bullets.push({
-            x: p.x,
-            y: p.y,
-            target,
-            speed: 500,
-            damage: p.damage,
-            radius: 5
-          });
-
-          p.attackTimer = 1 / p.attackSpeed;
         }
       }
 
-      // Projectile movement.
-      game.bullets = game.bullets.filter(bullet => {
-        if (!game.enemies.includes(bullet.target)) return false;
+      for (const bullet of game.bullets) {
+        bullet.x += bullet.vx * dt;
+        bullet.y += bullet.vy * dt;
+        bullet.life -= dt;
 
-        const d = distance(bullet, bullet.target);
+        for (const enemy of game.enemies) {
+          if (enemy.health <= 0) continue;
 
-        if (d < bullet.speed * dt + bullet.target.radius) {
-          bullet.target.health -= bullet.damage;
+          if (distance(bullet, enemy) < bullet.radius + enemy.radius) {
+            enemy.health -= bullet.damage;
+            bullet.life = 0;
 
-          if (bullet.target.health <= 0) {
-            game.gems.push({
-              x: bullet.target.x,
-              y: bullet.target.y,
-              radius: 6,
-              value: 1
-            });
+            if (enemy.health <= 0) {
+              game.kills++;
+              addGem(game, enemy.x, enemy.y);
+            }
 
-            game.kills++;
+            break;
           }
-
-          return false;
         }
+      }
 
-        if (d > 0) {
-          bullet.x += ((bullet.target.x - bullet.x) / d) * bullet.speed * dt;
-          bullet.y += ((bullet.target.y - bullet.y) / d) * bullet.speed * dt;
-        }
+      game.bullets = game.bullets.filter((b) => b.life > 0);
 
-        return true;
-      });
+      game.enemies = game.enemies.filter((e) => e.health > 0);
 
-      game.enemies = game.enemies.filter(enemy => enemy.health > 0);
-
-      // Experience collection.
-      game.gems = game.gems.filter(gem => {
+      for (const gem of game.gems) {
         const d = distance(p, gem);
 
-        if (d < p.radius + gem.radius + 5) {
-          game.xp += gem.value;
+        if (d < p.magnet) {
+          const angle = Math.atan2(p.y - gem.y, p.x - gem.x);
+          const speed = 180 + Math.max(0, p.magnet - d) * 1.8;
 
-          if (game.xp >= game.nextXp) {
-            game.xp -= game.nextXp;
-            game.level++;
-            game.nextXp = Math.floor(game.nextXp * 1.4);
-            game.status = 'levelup';
-
-            upgradesRef.current = [...UPGRADES]
-              .sort(() => Math.random() - 0.5)
-              .slice(0, 3);
-
-            setUi(prev => ({
-              ...prev,
-              health: p.health,
-              maxHealth: p.maxHealth,
-              xp: game.xp,
-              nextXp: game.nextXp,
-              level: game.level,
-              kills: game.kills,
-              time: game.time,
-              status: 'levelup',
-              upgrades: upgradesRef.current
-            }));
-          }
-
-          return false;
+          gem.x += Math.cos(angle) * speed * dt;
+          gem.y += Math.sin(angle) * speed * dt;
         }
 
-        return true;
+        if (d < p.radius + gem.radius + 5) {
+          gem.collected = true;
+          addXp(game, gem.xp);
+        }
+      }
+
+      game.gems = game.gems.filter((g) => !g.collected);
+
+      setUi({
+        health: p.health,
+        maxHealth: p.maxHealth,
+        xp: p.xp,
+        nextXp: p.nextXp,
+        level: p.level,
+        kills: game.kills,
+        time: game.elapsed,
       });
     };
 
@@ -421,268 +421,464 @@ const SurvivorsGame = () => {
       const game = gameRef.current;
       if (!game) return;
 
-      const rect = canvas.getBoundingClientRect();
-      const w = rect.width;
-      const h = rect.height;
       const p = game.player;
 
-      // Camera follows the player.
-      // World coordinates become screen coordinates.
-      const cameraX = p.x - w / 2;
-      const cameraY = p.y - h / 2;
+      const cameraX = p.x - width / 2;
+      const cameraY = p.y - height / 2;
 
-      const screenX = x => x - cameraX;
-      const screenY = y => y - cameraY;
+      ctx.clearRect(0, 0, width, height);
 
-      // Background.
-      ctx.fillStyle = '#002b36';
-      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#002b36";
+      ctx.fillRect(0, 0, width, height);
 
-      // Infinite world grid.
-      const gridSize = 48;
+      // World grid
+      ctx.strokeStyle = "rgba(131,148,150,0.13)";
+      ctx.lineWidth = 1;
+
+      const gridSize = 80;
 
       const startX = -((cameraX % gridSize) + gridSize) % gridSize;
       const startY = -((cameraY % gridSize) + gridSize) % gridSize;
 
-      ctx.strokeStyle = 'rgba(147, 161, 161, 0.10)';
-      ctx.lineWidth = 1;
-
-      for (let x = startX; x < w; x += gridSize) {
+      for (let x = startX; x < width; x += gridSize) {
         ctx.beginPath();
         ctx.moveTo(x, 0);
-        ctx.lineTo(x, h);
+        ctx.lineTo(x, height);
         ctx.stroke();
       }
 
-      for (let y = startY; y < h; y += gridSize) {
+      for (let y = startY; y < height; y += gridSize) {
         ctx.beginPath();
         ctx.moveTo(0, y);
-        ctx.lineTo(w, y);
+        ctx.lineTo(width, y);
         ctx.stroke();
       }
 
-      // Gems.
-      game.gems.forEach(gem => {
-        const x = screenX(gem.x);
-        const y = screenY(gem.y);
+      // XP gems
+      for (const gem of game.gems) {
+        const x = gem.x - cameraX;
+        const y = gem.y - cameraY;
 
-        if (x < -20 || x > w + 20 || y < -20 || y > h + 20) return;
-
+        ctx.fillStyle = "#b58900";
         ctx.beginPath();
-        ctx.fillStyle = '#2aa198';
-        ctx.shadowColor = '#2aa198';
-        ctx.shadowBlur = 12;
         ctx.arc(x, y, gem.radius, 0, Math.PI * 2);
         ctx.fill();
-        ctx.shadowBlur = 0;
-      });
 
-      // Projectiles.
-      game.bullets.forEach(bullet => {
-        const x = screenX(bullet.x);
-        const y = screenY(bullet.y);
+        ctx.strokeStyle = "#fdf6e3";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
 
-        if (x < -20 || x > w + 20 || y < -20 || y > h + 20) return;
+      // Enemies
+      for (const enemy of game.enemies) {
+        const x = enemy.x - cameraX;
+        const y = enemy.y - cameraY;
 
-        ctx.beginPath();
-        ctx.fillStyle = '#b8cc36';
-        ctx.shadowColor = '#b8cc36';
-        ctx.shadowBlur = 12;
-        ctx.arc(x, y, bullet.radius, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.shadowBlur = 0;
-      });
-
-      // Enemies.
-      game.enemies.forEach(enemy => {
-        const x = screenX(enemy.x);
-        const y = screenY(enemy.y);
-
-        if (
-          x < -40 || x > w + 40 ||
-          y < -40 || y > h + 40
-        ) return;
-
-        ctx.beginPath();
         ctx.fillStyle = enemy.color;
+        ctx.beginPath();
         ctx.arc(x, y, enemy.radius, 0, Math.PI * 2);
         ctx.fill();
 
-        // Enemy health bar.
-        const barWidth = enemy.radius * 2;
+        ctx.fillStyle = "#073642";
+        ctx.fillRect(x - 16, y - enemy.radius - 9, 32, 4);
 
-        ctx.fillStyle = '#073642';
+        ctx.fillStyle = "#2aa198";
         ctx.fillRect(
-          x - barWidth / 2,
-          y - enemy.radius - 8,
-          barWidth,
-          3
+          x - 16,
+          y - enemy.radius - 9,
+          32 * Math.max(0, enemy.health / enemy.maxHealth),
+          4
         );
+      }
 
-        ctx.fillStyle = '#dc322f';
-        ctx.fillRect(
-          x - barWidth / 2,
-          y - enemy.radius - 8,
-          barWidth * Math.max(0, enemy.health / enemy.maxHealth),
-          3
+      // Projectiles
+      for (const bullet of game.bullets) {
+        ctx.fillStyle = "#cb4b16";
+        ctx.beginPath();
+        ctx.arc(
+          bullet.x - cameraX,
+          bullet.y - cameraY,
+          bullet.radius,
+          0,
+          Math.PI * 2
         );
-      });
+        ctx.fill();
+      }
 
-      // Player always remains centered.
-      const playerX = w / 2;
-      const playerY = h / 2;
-
+      // Player
+      ctx.fillStyle = "#268bd2";
       ctx.beginPath();
-      ctx.fillStyle = '#268bd2';
-      ctx.shadowColor = '#268bd2';
-      ctx.shadowBlur = 18;
-      ctx.arc(playerX, playerY, p.radius, 0, Math.PI * 2);
+      ctx.arc(width / 2, height / 2, p.radius, 0, Math.PI * 2);
       ctx.fill();
-      ctx.shadowBlur = 0;
 
+      ctx.strokeStyle = "#fdf6e3";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // Player facing marker
+      ctx.fillStyle = "#fdf6e3";
       ctx.beginPath();
-      ctx.fillStyle = '#fdf6e3';
-      ctx.arc(playerX, playerY, 4, 0, Math.PI * 2);
+      ctx.arc(width / 2 + 5, height / 2 - 4, 3, 0, Math.PI * 2);
       ctx.fill();
+
+      // World boundary indicator
+      ctx.strokeStyle = "rgba(220,50,47,0.5)";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(
+        -cameraX,
+        -cameraY,
+        WORLD_SIZE,
+        WORLD_SIZE
+      );
     };
 
-    const loop = now => {
-      const dt = Math.min((now - lastTime) / 1000, 0.05);
-      lastTime = now;
+    const frame = (timestamp) => {
+      const dt = Math.min((timestamp - lastFrameRef.current) / 1000 || 0, 0.05);
+      lastFrameRef.current = timestamp;
 
       update(dt);
       draw();
 
-      const game = gameRef.current;
-
-      if (game && now - lastUiUpdate > 150) {
-        lastUiUpdate = now;
-
-        setUi(prev => {
-          if (prev.status !== game.status || game.status === 'playing') {
-            return {
-              ...prev,
-              health: game.player.health,
-              maxHealth: game.player.maxHealth,
-              xp: game.xp,
-              nextXp: game.nextXp,
-              level: game.level,
-              kills: game.kills,
-              time: game.time,
-              status: game.status
-            };
-          }
-
-          return prev;
-        });
-      }
-
-      animationFrame = requestAnimationFrame(loop);
+      animationRef.current = requestAnimationFrame(frame);
     };
 
-    animationFrame = requestAnimationFrame(loop);
+    lastFrameRef.current = performance.now();
+    animationRef.current = requestAnimationFrame(frame);
 
     return () => {
-      cancelAnimationFrame(animationFrame);
-      resizeObserver.disconnect();
+      observer.disconnect();
+      cancelAnimationFrame(animationRef.current);
     };
-  }, []);
+  }, [started]);
 
-  const healthPercent = (ui.health / ui.maxHealth) * 100;
-  const xpPercent = (ui.xp / ui.nextXp) * 100;
+  useEffect(() => {
+    if (!started) return;
+
+    uiTimerRef.current = setInterval(() => {
+      const game = gameRef.current;
+      if (!game) return;
+
+      setUi({
+        health: game.player.health,
+        maxHealth: game.player.maxHealth,
+        xp: game.player.xp,
+        nextXp: game.player.nextXp,
+        level: game.player.level,
+        kills: game.kills,
+        time: game.elapsed,
+      });
+    }, 1000);
+
+    return () => clearInterval(uiTimerRef.current);
+  }, [started]);
+
+  const formatTime = (seconds) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
+  };
 
   return (
-    <div
-      ref={gameAreaRef}
-      className={[
-        'survivors-container',
-        theater ? 'survivors-theater' : '',
-        fullscreen ? 'survivors-fullscreen' : ''
-      ].join(' ')}
-    >
-      <div className="survivors-toolbar">
-        <span className="survivors-toolbar-title">
-          SURVIVORS
-        </span>
+    <main className="survivors-page">
+      <style>{`
+        .survivors-page {
+          --base: #002b36;
+          --panel: #073642;
+          --text: #eee8d5;
+          --muted: #93a1a1;
+          --blue: #268bd2;
+          --green: #859900;
+          --red: #dc322f;
+          background: var(--base);
+          color: var(--text);
+          width: 100%;
+          height: 100vh;
+          height: 100dvh;
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+          font-family: system-ui, sans-serif;
+          box-sizing: border-box;
+        }
 
-        <div className="survivors-toolbar-buttons">
-          <button onClick={() => setTheater(v => !v)}>
-            {theater ? 'Exit Theater' : 'Theater Mode'}
-          </button>
+        .survivors-page * {
+          box-sizing: border-box;
+        }
 
-          <button onClick={toggleFullscreen}>
-            {fullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
-          </button>
+        .survivors-header {
+          flex: 0 0 auto;
+          min-height: 48px;
+          padding: 8px 16px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 12px;
+          background: var(--panel);
+          border-bottom: 1px solid rgba(147,161,161,0.2);
+        }
+
+        .survivors-title {
+          font-size: clamp(15px, 2vw, 22px);
+          font-weight: 700;
+          letter-spacing: 1px;
+        }
+
+        .survivors-stats {
+          display: flex;
+          align-items: center;
+          justify-content: flex-end;
+          gap: clamp(8px, 2vw, 22px);
+          font-size: clamp(11px, 1.5vw, 14px);
+          color: var(--muted);
+        }
+
+        .survivors-stats strong {
+          color: var(--text);
+        }
+
+        .survivors-arena {
+          position: relative;
+          flex: 1 1 auto;
+          min-height: 0;
+          width: 100%;
+          overflow: hidden;
+        }
+
+        .survivors-canvas {
+          position: absolute;
+          inset: 0;
+          display: block;
+          width: 100%;
+          height: 100%;
+        }
+
+        .survivors-hud {
+          position: absolute;
+          z-index: 2;
+          left: 12px;
+          top: 12px;
+          width: min(230px, 40vw);
+          pointer-events: none;
+        }
+
+        .survivors-health-label {
+          font-size: 12px;
+          display: flex;
+          justify-content: space-between;
+          margin-bottom: 5px;
+          text-shadow: 0 1px 3px black;
+        }
+
+        .survivors-bar {
+          width: 100%;
+          height: 12px;
+          background: rgba(0,0,0,0.5);
+          border: 1px solid rgba(255,255,255,0.2);
+          overflow: hidden;
+          border-radius: 8px;
+        }
+
+        .survivors-bar-fill {
+          height: 100%;
+          background: var(--red);
+          transition: width 0.12s linear;
+        }
+
+        .survivors-xp {
+          margin-top: 8px;
+          height: 8px;
+        }
+
+        .survivors-xp .survivors-bar-fill {
+          background: var(--blue);
+        }
+
+        .survivors-help {
+          position: absolute;
+          bottom: 12px;
+          left: 12px;
+          z-index: 2;
+          color: var(--muted);
+          font-size: 12px;
+          background: rgba(0,43,54,0.75);
+          padding: 6px 10px;
+          border-radius: 6px;
+          pointer-events: none;
+        }
+
+        .survivors-overlay {
+          position: absolute;
+          inset: 0;
+          z-index: 5;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 16px;
+          background: rgba(0,20,25,0.78);
+          overflow: auto;
+        }
+
+        .survivors-modal {
+          width: min(460px, 100%);
+          background: var(--panel);
+          border: 1px solid rgba(147,161,161,0.35);
+          border-radius: 12px;
+          padding: clamp(18px, 4vw, 30px);
+          text-align: center;
+          box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+        }
+
+        .survivors-modal h1 {
+          margin: 0 0 10px;
+          font-size: clamp(24px, 5vw, 36px);
+        }
+
+        .survivors-modal p {
+          color: var(--muted);
+          line-height: 1.5;
+        }
+
+        .survivors-button {
+          border: 0;
+          border-radius: 8px;
+          padding: 12px 20px;
+          background: var(--blue);
+          color: white;
+          font-weight: 700;
+          font-size: 15px;
+          cursor: pointer;
+          transition: filter 0.15s, transform 0.15s;
+        }
+
+        .survivors-button:hover {
+          filter: brightness(1.15);
+          transform: translateY(-1px);
+        }
+
+        .survivors-upgrades {
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: 10px;
+          margin-top: 20px;
+        }
+
+        .survivors-upgrade {
+          text-align: left;
+          background: #002b36;
+          color: var(--text);
+          border: 1px solid rgba(147,161,161,0.3);
+          border-radius: 8px;
+          padding: 14px;
+          cursor: pointer;
+        }
+
+        .survivors-upgrade:hover {
+          border-color: var(--blue);
+          background: #094654;
+        }
+
+        .survivors-upgrade strong {
+          display: block;
+          margin-bottom: 5px;
+        }
+
+        .survivors-upgrade span {
+          color: var(--muted);
+          font-size: 13px;
+        }
+
+        @media (max-width: 480px) {
+          .survivors-header {
+            padding: 7px 10px;
+          }
+
+          .survivors-stats {
+            gap: 8px;
+          }
+
+          .survivors-help {
+            font-size: 10px;
+            bottom: 8px;
+            left: 8px;
+          }
+        }
+      `}</style>
+
+      <header className="survivors-header">
+        <div className="survivors-title">SURVIVORS</div>
+
+        <div className="survivors-stats">
+          <span>LV <strong>{ui.level}</strong></span>
+          <span>Kills <strong>{ui.kills}</strong></span>
+          <span>Time <strong>{formatTime(ui.time)}</strong></span>
         </div>
-      </div>
+      </header>
 
-      <div className="survivors-header">
-        <div className="survivors-stat">
-          <span>TIME SURVIVED</span>
-          <strong>{formatTime(ui.time)}</strong>
-        </div>
+      <section className="survivors-arena" ref={containerRef}>
+        <canvas ref={canvasRef} className="survivors-canvas" />
 
-        <div className="survivors-stat">
-          <span>LEVEL</span>
-          <strong>{ui.level}</strong>
-        </div>
+        {started && (
+          <>
+            <div className="survivors-hud">
+              <div className="survivors-health-label">
+                <span>Health</span>
+                <strong>{Math.ceil(ui.health)} / {ui.maxHealth}</strong>
+              </div>
 
-        <div className="survivors-stat">
-          <span>ENEMIES DEFEATED</span>
-          <strong>{ui.kills}</strong>
-        </div>
-      </div>
+              <div className="survivors-bar">
+                <div
+                  className="survivors-bar-fill"
+                  style={{
+                    width: `${(ui.health / ui.maxHealth) * 100}%`,
+                  }}
+                />
+              </div>
 
-      <div className="survivors-bars">
-        <div className="survivors-bar">
-          <div className="survivors-bar-label">
-            <span>HEALTH</span>
-            <span>{Math.ceil(ui.health)} / {ui.maxHealth}</span>
-          </div>
+              <div className="survivors-bar survivors-xp">
+                <div
+                  className="survivors-bar-fill"
+                  style={{
+                    width: `${(ui.xp / ui.nextXp) * 100}%`,
+                  }}
+                />
+              </div>
+            </div>
 
-          <div className="survivors-track">
-            <div
-              className="survivors-health-fill"
-              style={{ width: `${healthPercent}%` }}
-            />
-          </div>
-        </div>
+            <div className="survivors-help">
+              Move: WASD / Arrow Keys
+            </div>
+          </>
+        )}
 
-        <div className="survivors-bar">
-          <div className="survivors-bar-label">
-            <span>EXPERIENCE</span>
-            <span>{ui.xp} / {ui.nextXp}</span>
-          </div>
-
-          <div className="survivors-track">
-            <div
-              className="survivors-xp-fill"
-              style={{ width: `${xpPercent}%` }}
-            />
-          </div>
-        </div>
-      </div>
-
-      <div className="survivors-arena">
-        <canvas
-          ref={canvasRef}
-          className="survivors-canvas"
-        />
-
-        {ui.status === 'levelup' && (
+        {!started && (
           <div className="survivors-overlay">
             <div className="survivors-modal">
-              <span className="survivors-eyebrow">LEVEL UP</span>
-              <h2>Choose an Upgrade</h2>
+              <h1>Survivors</h1>
+              <p>
+                Survive the endless enemy waves. Move, collect XP,
+                level up, and build your character.
+              </p>
+              <p>Enemies are automatically attacked when in range.</p>
+              <button className="survivors-button" onClick={startGame}>
+                Start Game
+              </button>
+            </div>
+          </div>
+        )}
+
+        {levelUp && (
+          <div className="survivors-overlay">
+            <div className="survivors-modal">
+              <h1>Level Up!</h1>
+              <p>Choose an upgrade.</p>
 
               <div className="survivors-upgrades">
-                {ui.upgrades.map((upgrade, index) => (
+                {upgradeChoices.map((upgrade) => (
                   <button
-                    key={upgrade.name}
                     className="survivors-upgrade"
-                    onClick={() => selectUpgrade(index)}
+                    key={upgrade.name}
+                    onClick={() => chooseUpgrade(upgrade)}
                   >
-                    <span className="upgrade-icon">{upgrade.icon}</span>
                     <strong>{upgrade.name}</strong>
                     <span>{upgrade.description}</span>
                   </button>
@@ -692,372 +888,22 @@ const SurvivorsGame = () => {
           </div>
         )}
 
-        {ui.status === 'over' && (
+        {gameOver && (
           <div className="survivors-overlay">
             <div className="survivors-modal">
-              <span className="survivors-eyebrow">RUN COMPLETE</span>
-              <h2>Game Over</h2>
+              <h1>Game Over</h1>
+              <p>You survived for {formatTime(ui.time)}.</p>
+              <p>Enemies defeated: {ui.kills}</p>
 
-              <div className="survivors-results">
-                <div>
-                  <span>TIME</span>
-                  <strong>{formatTime(ui.time)}</strong>
-                </div>
-
-                <div>
-                  <span>LEVEL</span>
-                  <strong>{ui.level}</strong>
-                </div>
-
-                <div>
-                  <span>KILLS</span>
-                  <strong>{ui.kills}</strong>
-                </div>
-              </div>
-
-              <button
-                className="survivors-restart"
-                onClick={restartGame}
-              >
-                Play Again
+              <button className="survivors-button" onClick={startGame}>
+                Try Again
               </button>
             </div>
           </div>
         )}
-      </div>
-
-      <div className="survivors-footer">
-        <span>WASD / ARROW KEYS TO MOVE</span>
-        <span>COLLECT XP • LEVEL UP • SURVIVE</span>
-      </div>
-
-      <style>{`
-        .survivors-container {
-          width: 100%;
-          max-width: 1100px;
-          margin: auto;
-          padding: 20px;
-          box-sizing: border-box;
-          color: #586e75;
-          background: #eee8d5;
-          border: 1px solid #d6cfbb;
-          border-radius: 14px;
-        }
-
-        .survivors-toolbar {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          gap: 15px;
-          margin-bottom: 20px;
-        }
-
-        .survivors-toolbar-title {
-          color: #073642;
-          font-weight: 800;
-          letter-spacing: 2px;
-        }
-
-        .survivors-toolbar-buttons {
-          display: flex;
-          gap: 8px;
-        }
-
-        .survivors-toolbar-buttons button {
-          padding: 9px 14px;
-          color: #fdf6e3;
-          background: #073642;
-          border: none;
-          border-radius: 6px;
-          font-size: 0.8rem;
-          cursor: pointer;
-        }
-
-        .survivors-toolbar-buttons button:hover {
-          background: #268bd2;
-        }
-
-        .survivors-header {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 12px;
-          margin-bottom: 16px;
-        }
-
-        .survivors-stat {
-          display: flex;
-          flex-direction: column;
-          gap: 6px;
-          padding: 12px;
-          text-align: center;
-          background: #fdf6e3;
-          border: 1px solid #d6cfbb;
-          border-radius: 8px;
-        }
-
-        .survivors-stat span,
-        .survivors-bar-label {
-          color: #839496;
-          font-size: 0.7rem;
-          font-weight: 700;
-          letter-spacing: 1px;
-        }
-
-        .survivors-stat strong {
-          color: #073642;
-          font-size: 1.4rem;
-        }
-
-        .survivors-bars {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 15px;
-          margin-bottom: 16px;
-        }
-
-        .survivors-bar-label {
-          display: flex;
-          justify-content: space-between;
-          margin-bottom: 7px;
-        }
-
-        .survivors-track {
-          height: 10px;
-          overflow: hidden;
-          background: #d6cfbb;
-          border-radius: 10px;
-        }
-
-        .survivors-health-fill,
-        .survivors-xp-fill {
-          height: 100%;
-          border-radius: 10px;
-          transition: width 0.15s linear;
-        }
-
-        .survivors-health-fill {
-          background: #dc322f;
-        }
-
-        .survivors-xp-fill {
-          background: #268bd2;
-        }
-
-        .survivors-arena {
-          position: relative;
-          width: 100%;
-          overflow: hidden;
-          background: #002b36;
-          border: 4px solid #073642;
-          border-radius: 8px;
-          box-sizing: border-box;
-        }
-
-        .survivors-canvas {
-          display: block;
-          width: 100%;
-          height: clamp(400px, 65vh, 750px);
-        }
-
-        .survivors-overlay {
-          position: absolute;
-          inset: 0;
-          z-index: 10;
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          padding: 15px;
-          background: rgba(0, 43, 54, 0.88);
-          overflow-y: auto;
-        }
-
-        .survivors-modal {
-          width: 100%;
-          max-width: 650px;
-          text-align: center;
-          color: #fdf6e3;
-        }
-
-        .survivors-eyebrow {
-          color: #2aa198;
-          font-size: 0.75rem;
-          font-weight: 700;
-          letter-spacing: 2px;
-        }
-
-        .survivors-modal h2 {
-          margin: 10px 0;
-          font-size: clamp(1.5rem, 4vw, 2.2rem);
-        }
-
-        .survivors-upgrades {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 12px;
-          margin-top: 25px;
-        }
-
-        .survivors-upgrade {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 12px;
-          min-height: 150px;
-          padding: 16px 10px;
-          color: #073642;
-          background: #fdf6e3;
-          border: 2px solid transparent;
-          border-radius: 10px;
-          cursor: pointer;
-        }
-
-        .survivors-upgrade:hover {
-          transform: translateY(-4px);
-          border-color: #2aa198;
-        }
-
-        .survivors-upgrade > span:last-child {
-          color: #657b83;
-          font-size: 0.8rem;
-          line-height: 1.5;
-        }
-
-        .upgrade-icon {
-          font-size: 2rem;
-        }
-
-        .survivors-results {
-          display: flex;
-          justify-content: center;
-          gap: 35px;
-          margin: 30px 0;
-        }
-
-        .survivors-results div {
-          display: flex;
-          flex-direction: column;
-          gap: 5px;
-        }
-
-        .survivors-results span {
-          color: #93a1a1;
-          font-size: 0.7rem;
-        }
-
-        .survivors-results strong {
-          font-size: 1.5rem;
-        }
-
-        .survivors-restart {
-          padding: 13px 30px;
-          color: #073642;
-          background: #b8cc36;
-          border: none;
-          border-radius: 7px;
-          font-size: 1rem;
-          font-weight: 700;
-          cursor: pointer;
-        }
-
-        .survivors-footer {
-          display: flex;
-          justify-content: space-between;
-          gap: 10px;
-          margin-top: 16px;
-          color: #839496;
-          font-size: 0.7rem;
-          font-weight: 700;
-          letter-spacing: 1px;
-        }
-
-        /* Theater mode */
-        .survivors-theater {
-          max-width: 100%;
-          border-radius: 0;
-        }
-
-        .survivors-theater .survivors-canvas {
-          height: 80vh;
-        }
-
-        /* Browser fullscreen */
-        .survivors-container:fullscreen {
-          width: 100%;
-          height: 100%;
-          max-width: none;
-          margin: 0;
-          padding: 20px;
-          overflow-y: auto;
-          background: #fdf6e3;
-          border: none;
-          border-radius: 0;
-        }
-
-        .survivors-container:fullscreen .survivors-arena {
-          flex: 1;
-        }
-
-        .survivors-container:fullscreen .survivors-canvas {
-          height: calc(100vh - 220px);
-        }
-
-        @media (max-width: 600px) {
-          .survivors-container {
-            padding: 12px;
-          }
-
-          .survivors-toolbar {
-            flex-direction: column;
-            align-items: stretch;
-          }
-
-          .survivors-toolbar-buttons button {
-            flex: 1;
-          }
-
-          .survivors-header {
-            gap: 6px;
-          }
-
-          .survivors-stat {
-            padding: 8px 4px;
-          }
-
-          .survivors-stat span {
-            font-size: 0.55rem;
-          }
-
-          .survivors-stat strong {
-            font-size: 1.1rem;
-          }
-
-          .survivors-bars {
-            grid-template-columns: 1fr;
-          }
-
-          .survivors-upgrades {
-            grid-template-columns: 1fr;
-            gap: 8px;
-            margin-top: 12px;
-          }
-
-          .survivors-upgrade {
-            flex-direction: row;
-            min-height: auto;
-            text-align: left;
-          }
-
-          .upgrade-icon {
-            font-size: 1.5rem;
-          }
-
-          .survivors-footer {
-            flex-direction: column;
-          }
-        }
-      `}</style>
-    </div>
+      </section>
+    </main>
   );
-};
+}
 
 export default SurvivorsGame;

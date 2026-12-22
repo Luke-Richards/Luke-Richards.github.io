@@ -1,0 +1,334 @@
+
+.survivors-page {
+  --base: #002b36;
+  --panel: #073642;
+  --text: #eee8d5;
+  --muted: #93a1a1;
+  --blue: #268bd2;
+  --red: #dc322f;
+
+  background: var(--base);
+  color: var(--text);
+
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+
+  overflow: hidden;
+
+  display: flex;
+  flex-direction: column;
+
+  font-family: system-ui, sans-serif;
+  box-sizing: border-box;
+}
+
+.survivors-page * {
+  box-sizing: border-box;
+}
+
+/* Header */
+
+.survivors-header {
+  flex: 0 0 auto;
+  min-height: 48px;
+
+  padding: 8px 16px;
+
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  gap: 12px;
+
+  background: var(--panel);
+  border-bottom: 1px solid rgba(147,161,161,0.2);
+}
+
+.survivors-header-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.survivors-title {
+  font-size: clamp(15px, 2vw, 22px);
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+/* Home button */
+
+.survivors-home-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 7px 11px;
+
+  border: 1px solid rgba(147,161,161,0.35);
+  border-radius: 7px;
+
+  color: var(--text);
+  background: #002b36;
+
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.survivors-home-button:hover {
+  background: #094654;
+  border-color: var(--blue);
+}
+
+/* Statistics */
+
+.survivors-stats {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+
+  flex-wrap: wrap;
+
+  gap: clamp(8px, 2vw, 22px);
+
+  font-size: clamp(11px, 1.5vw, 14px);
+  color: var(--muted);
+}
+
+.survivors-stats strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Game area */
+
+.survivors-arena {
+  position: relative;
+
+  flex: 1 1 auto;
+  min-height: 0;
+
+  width: 100%;
+  overflow: hidden;
+}
+
+.survivors-canvas {
+  position: absolute;
+  inset: 0;
+
+  display: block;
+
+  width: 100%;
+  height: 100%;
+}
+
+/* HUD */
+
+.survivors-hud {
+  position: absolute;
+  z-index: 2;
+
+  left: 12px;
+  top: 12px;
+
+  width: min(230px, 40vw);
+
+  pointer-events: none;
+}
+
+.survivors-health-label {
+  font-size: 12px;
+
+  display: flex;
+  justify-content: space-between;
+
+  margin-bottom: 5px;
+
+  text-shadow: 0 1px 3px black;
+}
+
+.survivors-bar {
+  width: 100%;
+  height: 12px;
+
+  background: rgba(0,0,0,0.5);
+
+  border: 1px solid rgba(255,255,255,0.2);
+  overflow: hidden;
+
+  border-radius: 8px;
+}
+
+.survivors-bar-fill {
+  height: 100%;
+
+  background: var(--red);
+
+  transition: width 0.12s linear;
+}
+
+.survivors-xp {
+  margin-top: 8px;
+  height: 8px;
+}
+
+.survivors-xp .survivors-bar-fill {
+  background: var(--blue);
+}
+
+/* Controls */
+
+.survivors-help {
+  position: absolute;
+
+  bottom: 12px;
+  left: 12px;
+
+  z-index: 2;
+
+  color: var(--muted);
+  font-size: 12px;
+
+  background: rgba(0,43,54,0.75);
+
+  padding: 6px 10px;
+  border-radius: 6px;
+
+  pointer-events: none;
+}
+
+/* Overlays */
+
+.survivors-overlay {
+  position: absolute;
+  inset: 0;
+
+  z-index: 5;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 16px;
+
+  background: rgba(0,20,25,0.78);
+
+  overflow: auto;
+}
+
+.survivors-modal {
+  width: min(460px, 100%);
+
+  background: var(--panel);
+
+  border: 1px solid rgba(147,161,161,0.35);
+  border-radius: 12px;
+
+  padding: clamp(18px, 4vw, 30px);
+
+  text-align: center;
+
+  box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+}
+
+.survivors-modal h1 {
+  margin: 0 0 10px;
+  font-size: clamp(24px, 5vw, 36px);
+}
+
+.survivors-modal p {
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+/* Buttons */
+
+.survivors-button {
+  border: 0;
+  border-radius: 8px;
+
+  padding: 12px 20px;
+
+  background: var(--blue);
+  color: white;
+
+  font-weight: 700;
+  font-size: 15px;
+
+  cursor: pointer;
+
+  transition: filter 0.15s, transform 0.15s;
+}
+
+.survivors-button:hover {
+  filter: brightness(1.15);
+  transform: translateY(-1px);
+}
+
+/* Upgrades */
+
+.survivors-upgrades {
+  display: grid;
+  grid-template-columns: 1fr;
+
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.survivors-upgrade {
+  text-align: left;
+
+  background: #002b36;
+  color: var(--text);
+
+  border: 1px solid rgba(147,161,161,0.3);
+  border-radius: 8px;
+
+  padding: 14px;
+
+  cursor: pointer;
+}
+
+.survivors-upgrade:hover {
+  border-color: var(--blue);
+  background: #094654;
+}
+
+.survivors-upgrade strong {
+  display: block;
+  margin-bottom: 5px;
+}
+
+.survivors-upgrade span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Responsive layout */
+
+@media (max-width: 520px) {
+  .survivors-header {
+    align-items: flex-start;
+    padding: 7px 9px;
+  }
+
+  .survivors-header-left {
+    gap: 8px;
+  }
+
+  .survivors-stats {
+    gap: 5px 9px;
+    max-width: 58%;
+  }
+
+  .survivors-help {
+    font-size: 10px;
+    bottom: 8px;
+    left: 8px;
+  }
+}

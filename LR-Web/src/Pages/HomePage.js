@@ -28,17 +28,9 @@ function HomePage() {
                 />
 
                 <HomePageCard
-                    title="Games"
-                    description="Games."
-                    image="/Game.png"
-                    link="/Game"
-                    footer="Play"
-                />
-
-                <HomePageCard
                     title="Survivors"
                     description="play the game"
-                    
+                    image="/SurvivorsGame.png"
                     link="/game/survivors"
                     footer="play now"
                 />
@@ -48,27 +40,6 @@ function HomePage() {
                     description="PH"
                     link="/about"
                 />
-
-                <HomePageCard
-                    title="PH"
-                    description="PH"
-                    link="/about"
-                />
-
-
-
-              <HomePageCard
-                title="React Basics"
-                description="Learn the fundamentals of React and build reusable UI components."
-                image="https://images.unsplash.com/photo-1633356122544-f134324a6cee?w=600"
-                buttonText="Read More"
-              />
-              <HomePageCard
-                title="CSS Flexbox"
-                description="Understand how to create flexible and responsive layouts."
-                image="https://images.unsplash.com/photo-1507721999472-8ed4421c4af2?w=600"
-                buttonText="Explore"
-              />
             </div>`
           </div>
         </div>
